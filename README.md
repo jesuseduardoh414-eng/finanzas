@@ -32,5 +32,6 @@ Abre el enlace y en **Inicio** aparece la tarjeta **Acceso directo**:
   - *Mensual sin día fijo*: estimado el último día del mes. Desde Semanas → tocar → *Mover fecha*.
 - **Tiempo real**: lo que cambias en un dispositivo aparece en los demás al instante (Supabase Realtime). Si un formulario está abierto, el cambio se aplica al cerrarlo. Además revisa cada 30 s y al volver a la app.
 - **Actualización automática**: si se publica una versión nueva, la app (también la instalada en el celular) se recarga sola y avisa.
+- **Recargar**: botón ↻ arriba a la derecha (útil en la app instalada, que no tiene el del navegador). Antes de recargar sube lo pendiente; sin internet, lo guardado en el teléfono no se pierde.
 - **Sin conexión**: los cambios se guardan en el teléfono y se suben solos al volver la conexión.
 - **Respaldo**: Inicio → Exportar / Importar JSON.

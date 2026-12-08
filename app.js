@@ -172,6 +172,31 @@
     } catch (_) { /* sin conexión */ }
   }
 
+  // ---------- botón de recargar ----------
+  // Sobre todo para la app instalada en el celular, que no tiene el botón de recargar del navegador.
+  // Antes intenta subir lo pendiente; si no hay internet, de todos modos queda guardado en el teléfono
+  // y se sube solo cuando vuelva la conexión.
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function recargar() {
+    const b = $('#recargar');
+    if (b.classList.contains('girando')) return;
+    b.classList.add('girando');
+    try {
+      const limite = Date.now() + 4000;
+      while (guardando && Date.now() < limite) await espera(150);
+      if (clave && !guardando && (sucio || localStorage.getItem(LS.pend))) {
+        clearTimeout(timer);
+        sucio = true;
+        await Promise.race([subir(), espera(Math.max(0, limite - Date.now()))]);
+      }
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg) await Promise.race([reg.update(), espera(2500)]); // trae la versión más nueva de la app
+    } catch (_) { /* sin conexión: recarga con lo guardado en el teléfono */ }
+    sessionStorage.setItem('fin_recargada', '1');
+    location.reload();
+  }
+  $('#recargar').addEventListener('click', recargar);
+
   function setSync(estado) {
     const el = $('#sync');
     const t = {
@@ -242,7 +267,11 @@
     revisarVersion(); // toma la huella de la versión actual
     if (sessionStorage.getItem('fin_actualizada')) {
       sessionStorage.removeItem('fin_actualizada');
+      sessionStorage.removeItem('fin_recargada');
       toast('App actualizada a la última versión');
+    } else if (sessionStorage.getItem('fin_recargada')) {
+      sessionStorage.removeItem('fin_recargada');
+      toast('App recargada');
     }
   }
 

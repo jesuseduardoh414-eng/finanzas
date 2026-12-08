@@ -44,6 +44,17 @@ small { color: var(--muted); font-weight: 400; }
 }
 .top h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
 .sync { font-size: 12px; color: var(--muted); text-align: right; }
+.top-der { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.recargar {
+  flex: none; width: 38px; height: 38px; margin-right: -6px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: none; color: var(--muted);
+}
+.recargar:active { background: var(--line); }
+.recargar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.recargar.girando { color: var(--pri); }
+.recargar.girando svg { animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
 .sync.offline { color: var(--warn); }
 
 main { max-width: 560px; margin: 0 auto; padding: 2px 14px calc(150px + var(--sb)); }
