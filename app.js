@@ -589,9 +589,7 @@
         x.deuda = C.r2((x.deuda || 0) - monto);
         aplicar([[cta, -monto]], `Pago de ${nombreMes(cuota.fecha)} hecho`);
       });
-      const i = $('input[name=monto]', w);
-      i.focus();
-      i.select();
+      enfocar($('input[name=monto]', w), true);
     });
   }
 
@@ -694,21 +692,71 @@
   });
 
   // ---------- hoja inferior (formularios) ----------
+  // En celular (sobre todo iPhone), cuando el teclado o la lista de opciones aparece y desaparece dentro
+  // de la hoja, la página de fondo se recorre y los toques dejan de caer sobre los botones (Guardar no
+  // responde). Por eso en pantallas táctiles: el fondo queda fijo mientras la hoja está abierta, el
+  // teclado no se abre solo y, al cerrarse el teclado, se reacomoda la vista.
+  const tactil = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  let scrollFondo = 0;
+
+  function enfocar(el, seleccionar) {
+    if (!el || tactil) return;
+    el.focus();
+    if (seleccionar) el.select();
+  }
+
+  function bloquearFondo() {
+    document.body.classList.add('modal');
+    if (!tactil || document.body.classList.contains('fijo')) return;
+    scrollFondo = window.scrollY;
+    document.body.style.top = `-${scrollFondo}px`;
+    document.body.classList.add('fijo');
+  }
+
+  function soltarFondo() {
+    document.body.classList.remove('modal');
+    if (!document.body.classList.contains('fijo')) return;
+    document.body.classList.remove('fijo');
+    document.body.style.top = '';
+    window.scrollTo(0, scrollFondo);
+  }
+
+  let reacomodo = null;
+  function reacomodar() {
+    clearTimeout(reacomodo);
+    reacomodo = setTimeout(() => {
+      if (!tactil || !hojaAbierta()) return;
+      const a = document.activeElement;
+      if (a && a.matches('input:not([type=radio]):not([type=checkbox]), textarea')) return; // teclado abierto
+      window.scrollTo(0, 0);
+      const p = $('#sheet .sheet-panel');
+      const t = p.scrollTop;
+      p.scrollTop = t + 1;
+      p.scrollTop = t;
+    }, 120);
+  }
+  if (tactil) {
+    $('#sheet').addEventListener('focusout', reacomodar);
+    $('#sheet').addEventListener('change', reacomodar);
+    if (window.visualViewport) visualViewport.addEventListener('resize', reacomodar);
+  }
+
   function abrir(html, montar) {
     const panel = $('#sheet .sheet-panel');
     panel.innerHTML = '';
+    panel.scrollTop = 0;
     const w = document.createElement('div');
     w.innerHTML = html;
     panel.appendChild(w);
     $('#sheet').hidden = false;
-    document.body.classList.add('modal');
+    bloquearFondo();
     if (montar) montar(w);
     visibilidad(w);
   }
 
   function cerrar() {
     $('#sheet').hidden = true;
-    document.body.classList.remove('modal');
+    soltarFondo();
     $('#sheet .sheet-panel').innerHTML = '';
     // Llegó un cambio de otro dispositivo mientras el formulario estaba abierto: aplicarlo ahora.
     if (remotoPendiente) {
@@ -753,11 +801,19 @@
 
   function montarForm(w, alGuardar, alBorrar) {
     const f = $('form', w);
+    // Las revisiones las hace la app y las muestra en rojo: en iPhone, la revisión del navegador
+    // puede bloquear Guardar sin mostrar ningún aviso.
+    f.noValidate = true;
     f.addEventListener('change', () => visibilidad(w));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      const d = Object.fromEntries(new FormData(f));
-      const msg = alGuardar(d);
+      let msg;
+      try {
+        msg = alGuardar(Object.fromEntries(new FormData(f)));
+      } catch (err) {
+        console.error(err);
+        msg = 'No se pudo guardar. Intenta de nuevo; si sigue fallando, cierra y vuelve a abrir la app.';
+      }
       if (msg) $('.error', f).textContent = msg;
     });
     const b = $('[data-borrar]', w);
@@ -799,8 +855,7 @@
         if (st.principal === c.id) st.principal = st.cuentas[0].id;
         aplicar([], 'Cuenta eliminada');
       });
-      if (ed) { const i = $('input[name=saldo]', w); i.focus(); i.select(); }
-      else $('input[name=nombre]', w).focus();
+      enfocar($(ed ? 'input[name=saldo]' : 'input[name=nombre]', w), ed);
     });
   }
 
@@ -833,7 +888,7 @@
         if (ed) Object.assign(m, nuevo); else st.movs.push(nuevo);
         aplicar([...negar(antes), ...efMov(nuevo)], ed ? 'Movimiento actualizado' : 'Movimiento agregado');
       }, () => borrar('movs', m, m.hecho));
-      if (!ed) $('input[name=concepto]', w).focus();
+      if (!ed) enfocar($('input[name=concepto]', w));
     });
   }
 
@@ -883,7 +938,7 @@
         if (ed) Object.assign(x, nuevo); else st.meDeben.push(nuevo);
         aplicar([...negar(antes), ...efMeDeben(nuevo)], ed ? 'Préstamo actualizado' : 'Préstamo agregado');
       }, () => borrar('meDeben', x, x.estado === 'pagado' || !!x.cuentaSalida));
-      $(persona || ed ? 'input[name=monto]' : 'input[name=persona]', w).focus();
+      enfocar($(persona || ed ? 'input[name=monto]' : 'input[name=persona]', w));
     });
   }
 

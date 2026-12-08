@@ -28,6 +28,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 body.modal { overflow: hidden; }
+/* Celular con una hoja abierta: el fondo queda fijo (app.js guarda y regresa la posición). */
+body.fijo { position: fixed; left: 0; right: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
 small { color: var(--muted); font-weight: 400; }
@@ -179,7 +181,8 @@ main { max-width: 560px; margin: 0 auto; padding: 2px 14px calc(150px + var(--sb
 .sheet-bg { position: absolute; inset: 0; background: rgba(15, 18, 25, .4); }
 .sheet-panel {
   position: absolute; left: 0; right: 0; bottom: 0;
-  max-width: 560px; margin: 0 auto; max-height: 92vh; overflow-y: auto;
+  max-width: 560px; margin: 0 auto; max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+  overscroll-behavior: contain;
   background: #fff; border-radius: 20px 20px 0 0;
   padding: 18px 16px calc(18px + var(--sb));
   animation: sube .18s ease-out;
